@@ -1,0 +1,12 @@
+.pio/
+build/
+*.hex
+*.bin
+*.elf
+*.map
+*.log
+.env
+.env.*
+*.pem
+*.key
+.vscode/
