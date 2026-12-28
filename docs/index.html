@@ -1,7 +1,7 @@
 
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1C34">
@@ -15,7 +15,7 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body><div style="position:sticky;top:0;z-index:9999;background:#111827;color:#fff;text-align:center;padding:12px;font:600 14px system-ui" role="status">SIMULATION ONLY — بيانات تجريبية محلية / no real sensors, network or pump control</div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand"><div class="brand-mark" aria-label="TronicsHub">TH</div><div><div class="brand-title" dir="ltr">TronicsHub</div><div class="brand-caption">SMART SYSTEMS</div></div></div>
@@ -76,12 +76,15 @@ history.push(ok?pct:null);if(history.length>60)history.shift();drawChart();}
 function drawChart(){const canvas=$('chart');const width=Math.max(280,Math.floor(canvas.getBoundingClientRect().width));const height=Math.max(140,Math.floor(canvas.getBoundingClientRect().height));const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=width*dpr;canvas.height=height*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,height);const l=32,r=10,t=9,b=25,ww=width-l-r,hh=height-t-b;
 ctx.font='11px Segoe UI, Tahoma, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';for(let v=0;v<=100;v+=25){const y=t+hh*(1-v/100);ctx.beginPath();ctx.strokeStyle='#e6edf5';ctx.lineWidth=1;ctx.moveTo(l,y);ctx.lineTo(width-r,y);ctx.stroke();ctx.fillStyle='#9aa8b9';ctx.fillText(v+'%',l-6,y)}ctx.textAlign='left';ctx.fillText('60s',l,height-6);ctx.textAlign='right';ctx.fillText('الآن',width-r,height-6);
 if(history.length===0)return;ctx.strokeStyle='#156cdb';ctx.lineWidth=2.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();let wasActive=false;for(let i=0;i<history.length;i++){const val=history[i];if(val===null){wasActive=false;continue}const x=l+(i/(Math.max(59,history.length-1)))*ww,y=t+hh*(1-val/100);if(!wasActive)ctx.moveTo(x,y);else ctx.lineTo(x,y);wasActive=true}ctx.stroke();const last=history[history.length-1];if(last!==null){const x=l+((history.length-1)/59)*ww,y=t+hh*(1-last/100);ctx.fillStyle='#fff';ctx.strokeStyle='#156cdb';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.stroke()}}
-async function getJSON(url){const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),2500);try{const res=await fetch(url,{cache:'no-store',signal:ctl.signal});if(!res.ok)throw Error('HTTP '+res.status);return await res.json()}finally{clearTimeout(timer)}}
-async function refresh(){if(refreshing||locked)return;refreshing=true;try{if(demo){simulateDemo();render({...demoData});}else{const data=await getJSON('/api');render(data)}}catch(err){setConnection(false);alertMessage('تعذر الاتصال بالجهاز. تحقق من الشبكة أو من تشغيل ESP32.',true);if(lastData){$('pumpOnBtn').disabled=true;$('pumpOffBtn').disabled=true;$('autoBtn').disabled=true;$('manualBtn').disabled=true;$('resetBtn').disabled=true}}finally{refreshing=false}}
-function simulateDemo(){if(demoData.pump)demoData.level=Math.min(100,demoData.level+.65);else demoData.level=Math.max(0,demoData.level-.11);if(demoData.mode==='auto'){if(demoData.level<=15)demoData.pump=true;if(demoData.level>=80)demoData.pump=false}if(demoData.level>=85&&!demoData.safety){demoData.pump=false;demoData.safety=true;demoData.reason='overflow'}demoData.level=Math.round(demoData.level*10)/10;demoData.distance=20-(demoData.level/100)*20;demoData.uptime++}
-async function sendCommand(kind,value){if(locked||!online)return;locked=true;try{if(demo){if(kind==='mode'){demoData.mode=value;demoData.pump=false;}else if(kind==='pump'){demoData.pump=value==='on';}else if(kind==='reset'){demoData.safety=false;demoData.reason='';}render({...demoData});toast('تم تنفيذ الأمر في المحاكاة');return}
-const target=kind==='reset'?'/reset':('/'+kind+'?value='+encodeURIComponent(value));const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),3000);let response;try{response=await fetch(target,{method:'POST',cache:'no-store',signal:ctl.signal})}finally{clearTimeout(timer)}if(!response.ok)throw new Error((await response.text())||'تعذر تنفيذ الأمر');toast('تم إرسال الأمر بنجاح');
-} catch(err){toast('تعذر تنفيذ الأمر: '+err.message,true)}finally{locked=false;await refresh()}}
+function applyDemoCommand(kind,value){
+  if(kind==='mode'){if(!['auto','manual'].includes(value))throw Error('Invalid simulated mode');demoData.mode=value;demoData.pump=false;}
+  else if(kind==='pump'){if(!['on','off'].includes(value))throw Error('Invalid simulated pump command');if(value==='on'&&(demoData.mode!=='manual'||demoData.safety))throw Error('Simulation: manual mode required and no safety trip');demoData.pump=value==='on';}
+  else if(kind==='reset'){if(demoData.level>=demoData.criticalThreshold)throw Error('Simulation: threshold exceeded');demoData.safety=false;demoData.reason='';}
+  else throw Error('Unknown simulation command');
+}
+function simulateDemo(){if(demoData.pump)demoData.level=Math.min(100,demoData.level+.65);else demoData.level=Math.max(0,demoData.level-.11);if(demoData.mode==='auto'&&!demoData.safety){if(demoData.level<=demoData.onThreshold)demoData.pump=true;if(demoData.level>=demoData.offThreshold)demoData.pump=false}if(demoData.level>=demoData.criticalThreshold&&!demoData.safety){demoData.pump=false;demoData.safety=true;demoData.reason='overflow'}if(demoData.safety)demoData.pump=false;demoData.level=Math.round(demoData.level*10)/10;demoData.distance=20-(demoData.level/100)*20;demoData.uptime++}
+async function refresh(){if(refreshing||locked)return;refreshing=true;try{simulateDemo();render({...demoData})}catch(err){setConnection(false);alertMessage('Simulation state unavailable',true)}finally{refreshing=false}}
+async function sendCommand(kind,value){if(locked||!online)return;locked=true;try{applyDemoCommand(kind,value);render({...demoData});toast('Simulation command applied')}catch(err){toast(err.message,true)}finally{locked=false;await refresh()}}
 window.addEventListener('resize',()=>drawChart());window.addEventListener('load',()=>{drawChart();refresh();setInterval(refresh,1000)});
 </script>
 </body>
