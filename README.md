@@ -16,7 +16,7 @@ Firmware for a small water-level monitoring and pump-control prototype. The code
 Ultrasonic measurements pass through a median window and freshness check before the controller evaluates pump trip conditions and automatic hysteresis.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Ultrasonic distance"]:::input
     B["Median window and freshness"]:::logic
     C["Control logic"]:::logic
