@@ -3,6 +3,8 @@
 An ESP32 water-tank monitoring and pump controller prototype with ultrasonic level measurement, local web interface, automatic/manual mode, indicator LEDs and safety trip states.
 
 ## Interactive web demo
+
+[Open the interactive simulation on GitHub Pages](https://boodybo.github.io/esp32-smart-water-tank/)
 The self-contained simulation lives in docs/index.html. Open it in any modern browser or serve the docs folder using GitHub Pages. The extracted UI is forced into simulation mode and does not send real pump commands. This is a demonstration of the interface, not live telemetry.
 
 ## Firmware
